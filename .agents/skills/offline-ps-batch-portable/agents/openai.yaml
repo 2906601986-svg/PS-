@@ -1,0 +1,7 @@
+interface:
+  display_name: "Offline PS Batch"
+  short_description: "Validate and extend portable Photoshop batch projects"
+  default_prompt: "Use $offline-ps-batch-portable to validate this offline Photoshop batch package after moving it."
+policy:
+  allow_implicit_invocation: true
+
