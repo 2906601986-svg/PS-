@@ -1,0 +1,13 @@
+# Generated outputs and local runtime state
+/素材与成品/04_替换完成源文件/
+/运行记录/
+/备份/
+/工具配置/*.json
+
+# Large binary assets stay in the local template/material package.
+# Use Git LFS or a separate release package if these are later versioned.
+*.psd
+*.psb
+*.png
+*.jpg
+*.jpeg
