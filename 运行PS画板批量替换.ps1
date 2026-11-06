@@ -893,6 +893,10 @@ $javaScript = @"
         var childGroupName = String(selectedParent) + '-' + String(childGroupSuffix);
         var childGroup = findDirectLayerByName(selectedModelGroup, childGroupName);
         if (childGroup === null || childGroup.typename !== 'LayerSet') throw new Error('外部模板字段 [' + key + '] 找不到子组：' + childGroupName);
+        // Some source templates keep an entire -1/-2 subgroup hidden by
+        // default (not only its large/medium/small children). The chosen
+        // option must also reveal that parent subgroup.
+        childGroup.visible = true;
         applyGroupChoice(childGroup, selectedChild, childOptions, key + ' / ' + childGroupName, false);
     }
     function isArtboardLayerSet(layer) {
