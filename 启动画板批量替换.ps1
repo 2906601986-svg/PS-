@@ -1,7 +1,4 @@
-Warning: truncated output (original token count: 34583)
-Total output lines: 1693
-
-Add-Type -AssemblyName PresentationFramework
+﻿Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName System.IO.Compression
@@ -877,7 +874,199 @@ function Set-ActiveTemplateMode {
     elseif (-not $PreserveExternalPackage -and -not $keepBuiltin5pPackage) { $script:externalPackage = $null }
     $queue.Clear()
     if ($script:activeTemplateKey -eq 'vehicle') {
-        Set-GridColumn 0 '序…4583 tokens truncated…ew-Item -ItemType Directory -Path $folder -Force | Out-Null; Start-Process -FilePath explorer.exe -ArgumentList $folder })
+        Set-GridColumn 0 '序号' 'Sequence'; Set-GridColumn 1 '车1 图片路径 / 文件名' 'Car1Image'; Set-GridColumn 2 '车2 图片路径 / 文件名' 'Car2Image'; Set-GridColumn 3 '型号' 'Model'; Set-GridColumn 4 '年份' 'Year'; Set-GridColumn 5 '画板命名' 'ArtboardName'; Set-GridColumn 6 '' '' $false; Set-GridColumn 7 '' '' $false; Set-GridColumn 8 '' '' $false
+        $Headline.Text='JH车型模板 · 双图画板批量替换'; $Subtitle.Text='替换层：车1、车2；文字层：型号、年份。两张 PNG 会替换智能对象内容，保留原有位置、缩放和图层性质。'; $LayoutHint.Text='画板名称严格使用“画板命名”；每 5 个横向排列，20 个画板生成一份 PSB。'; $OutputName.Text='JH车型模板总源文件_'+(Get-Date -Format 'yyyyMMdd-HHmm'); $PickImage.Content='为选中行选择车1'; $PickImage.Visibility='Visible'; $PickImage2.Visibility='Visible'; $ImportImages.Visibility='Collapsed'; $OpenFolder.Visibility='Visible'
+    } elseif ($script:activeTemplateKey -eq 'size') {
+        Set-GridColumn 0 '序号' 'Sequence'; Set-GridColumn 1 '标题' 'SizeTitle'; Set-GridColumn 2 '后刮1' 'RearWiper1'; Set-GridColumn 3 '前刮1' 'FrontWiper1'; Set-GridColumn 4 '前刮2' 'FrontWiper2'; Set-GridColumn 5 '画板命名' 'ArtboardName'; Set-GridColumn 6 '' '' $false; Set-GridColumn 7 '' '' $false; Set-GridColumn 8 '' '' $false
+        $Headline.Text='尺寸图模板 · 文字画板批量替换'; $Subtitle.Text='仅替换文字层：标题、后刮1、前刮1、前刮2；保持原字体、原位置和图层性质。'; $LayoutHint.Text='画板名称严格使用“画板命名”；每 5 个横向排列，20 个画板生成一份 PSB。'; $OutputName.Text='尺寸图模板总源文件_'+(Get-Date -Format 'yyyyMMdd-HHmm'); $PickImage.Visibility='Collapsed'; $PickImage2.Visibility='Collapsed'; $ImportImages.Visibility='Collapsed'; $OpenFolder.Visibility='Collapsed'
+    } elseif ($script:activeTemplateKey -eq 'legacy') {
+        Set-GridColumn 0 '序号' 'Sequence'; Set-GridColumn 1 '车辆图片路径 / 文件名' 'VehicleImage'; Set-GridColumn 2 '品牌' 'Brand'; Set-GridColumn 3 '型号' 'Model'; Set-GridColumn 4 '年份' 'Year'; Set-GridColumn 5 '附加信息（可空）' 'AdditionalInfo'; Set-GridColumn 6 '图片适配' 'VehicleFit'; Set-GridColumn 7 '' '' $false; Set-GridColumn 8 '' '' $false
+        $Headline.Text='5P普通款 · PSB 画板批量替换'; $Subtitle.Text='保留原有流程：替换车图、品牌、型号、年份和附加信息；附加信息留空会清空该文字。'; $LayoutHint.Text='画板按“序号_品牌_型号_年份”自动命名；每 5 个横向排列，20 个画板生成一份 PSB。'; $OutputName.Text='5P普通款总源文件_'+(Get-Date -Format 'yyyyMMdd-HHmm'); $PickImage.Content='为选中行选择图片'; $PickImage.Visibility='Visible'; $PickImage2.Visibility='Collapsed'; $ImportImages.Visibility='Visible'; $OpenFolder.Visibility='Visible'
+    } else {
+        Set-GridColumn 0 '序号' 'Sequence'; Set-ExternalGridColumns
+        if ($null -eq $script:externalPackage) {
+            $Headline.Text='直接选择模板 · 等待选择文件'; $Subtitle.Text='先选择 PSD/PSB 模板，再选择对应 XLSX 信息表。图层映射、替换字段和画板尺寸会从 XLSX 自动读取；文件无需移动或复制。'; $LayoutHint.Text='每 5 个横向排列，20 个画板生成一份 PSB。'; $OutputName.Text='批量模板总源文件_'+(Get-Date -Format 'yyyyMMdd-HHmm'); $PickImage.Visibility='Collapsed'; $PickImage2.Visibility='Collapsed'; $ImportImages.Visibility='Collapsed'; $OpenFolder.Visibility='Visible'; $RandomTest.Visibility='Collapsed'
+        } else {
+            $Headline.Text=$script:externalPackage.PackageName+' · 直接模板批量替换'; $Subtitle.Text='替换字段和图层映射来自已选择 XLSX。图片字段仅接受 PNG 并保持智能对象图层性质；文字字段保持原字体与位置。'; $LayoutHint.Text='画板名称严格使用 XLSX 的“'+$script:externalPackage.ArtboardNameColumn+'”；每 5 个横向排列，20 个画板生成一份 PSB。'; $OutputName.Text=$script:externalPackage.OutputPrefix+'总源文件_'+(Get-Date -Format 'yyyyMMdd-HHmm'); $PickImage.Content='为选中行选择图片'; $PickImage.Visibility='Visible'; $PickImage2.Visibility='Collapsed'; $ImportImages.Visibility='Collapsed'; $OpenFolder.Visibility='Visible'; $RandomTest.Visibility='Collapsed'
+        }
+    }
+    [void](Set-WorkbookHint)
+    [void]$QueueGrid.Items.Refresh()
+}
+
+function Get-ActiveTemplatePath {
+    if ($script:activeTemplateKey -eq 'vehicle') { return $vehicleTemplatePath }
+    if ($script:activeTemplateKey -eq 'size') { return $sizeTemplatePath }
+    if ($script:activeTemplateKey -eq 'external') { return Get-ExternalTemplatePath }
+    return $templatePath
+}
+
+function Get-DirectTemplatePickerFolder {
+    if ($TemplateSelector.SelectedIndex -in @(4, 5) -and (Test-Path -LiteralPath $siliconeTemplateSourceFolder -PathType Container)) {
+        return $siliconeTemplateSourceFolder
+    }
+    return $templateFolder
+}
+
+function Set-ActiveTemplatePath {
+    param([string]$Path)
+
+    if ($script:activeTemplateKey -eq 'external') { Set-DirectTemplatePath -Path $Path; return }
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "未找到模板文件：$Path" }
+    $extension = [System.IO.Path]::GetExtension($Path).ToLowerInvariant()
+    if ($extension -notin @('.psd','.psb')) { throw '模板必须是 PSD 或 PSB 文件。' }
+    $resolved = [System.IO.Path]::GetFullPath($Path)
+    if ($script:activeTemplateKey -eq 'vehicle') { $script:vehicleTemplatePath = $resolved }
+    elseif ($script:activeTemplateKey -eq 'size') { $script:sizeTemplatePath = $resolved }
+    else { $script:templatePath = $resolved }
+    Save-AppPathSettings
+}
+
+function Set-ActiveImageFolder {
+    param([string]$Path)
+
+    if ($script:activeTemplateKey -eq 'external') { throw '外部投放模板包的图片目录由 XLSX 配置中的图片文件夹名称决定，请使用“外部模板包目录”。' }
+    $resolved = [System.IO.Path]::GetFullPath($Path)
+    New-Item -ItemType Directory -Path $resolved -Force | Out-Null
+    if ($script:activeTemplateKey -eq 'vehicle') { $script:vehicleImageFolder = $resolved }
+    else { $script:imageFolder = $resolved }
+    Save-AppPathSettings
+}
+
+function Set-OutputFolder {
+    param([string]$Path)
+
+    $resolved = [System.IO.Path]::GetFullPath($Path)
+    New-Item -ItemType Directory -Path $resolved -Force | Out-Null
+    $script:outputFolder = $resolved
+    Save-AppPathSettings
+}
+
+function Apply-WorkbookSelection {
+    param([string]$WorkbookPath)
+
+    if (-not (Test-Path -LiteralPath $WorkbookPath -PathType Leaf)) { throw "未找到 XLSX 信息表：$WorkbookPath" }
+    $resolved = [System.IO.Path]::GetFullPath($WorkbookPath)
+    $detectedTemplateKey = Get-XlsxTemplateKeyIncludingExternal -WorkbookPath $resolved
+    $targetIndex = if ($detectedTemplateKey -eq 'vehicle') { 0 } elseif ($detectedTemplateKey -eq 'legacy') { 1 } elseif ($detectedTemplateKey -eq 'size') { 2 } elseif ($TemplateSelector.SelectedIndex -ge 4) { $TemplateSelector.SelectedIndex } else { 3 }
+    if ($detectedTemplateKey -eq 'external') {
+        $package = Update-ExternalTemplateCompatibilityOverrides -Package (Read-ExternalTemplatePackageManifest -WorkbookPath $resolved)
+        if ($package.TemplateFile -ieq [System.IO.Path]::GetFileName($templatePath)) {
+            # This built-in table deliberately shares the original 5P PSB.
+            # Do not let a saved direct-template path from an unrelated
+            # package prevent the user from choosing/importing it.
+            $script:selectedDirectTemplatePath = ''
+        }
+        elseif (-not [string]::IsNullOrWhiteSpace($script:selectedDirectTemplatePath)) { Test-DirectTemplateCompatibility -Path $script:selectedDirectTemplatePath -Package $package }
+        if ($TemplateSelector.SelectedIndex -ne $targetIndex) { $TemplateSelector.SelectedIndex = $targetIndex }
+        $script:externalPackage = $package
+        $script:selectedInfoWorkbook = $resolved
+        [void](Set-ActiveTemplateMode -PreserveExternalPackage)
+    }
+    else {
+        if ($TemplateSelector.SelectedIndex -ne $targetIndex) { $TemplateSelector.SelectedIndex = $targetIndex }
+        $script:selectedInfoWorkbook = $resolved
+        if ($detectedTemplateKey -eq 'vehicle') { $script:vehicleInfoWorkbook = $resolved }
+        elseif ($detectedTemplateKey -eq 'size') { $script:sizeInfoWorkbook = $resolved }
+        else { $script:infoWorkbook = $resolved }
+        Save-AppPathSettings
+        [void](Set-WorkbookHint)
+    }
+}
+
+function Select-AppFolder {
+    param([string]$Title, [string]$InitialPath)
+
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dialog.Description = $Title
+    $dialog.ShowNewFolderButton = $true
+    if (-not [string]::IsNullOrWhiteSpace($InitialPath) -and (Test-Path -LiteralPath $InitialPath -PathType Container)) { $dialog.SelectedPath = $InitialPath }
+    try {
+        if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { return $dialog.SelectedPath }
+        return ''
+    }
+    finally { $dialog.Dispose() }
+}
+
+function Show-AssetManager {
+    [xml]$managerXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="素材与文件管理" Width="1020" Height="505" MinWidth="860" MinHeight="460" WindowStartupLocation="CenterOwner" Background="#F5F7FA" ResizeMode="CanResize">
+  <Grid Margin="22">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="素材与文件管理" FontSize="23" FontWeight="SemiBold" Foreground="#17365D"/>
+    <TextBlock x:Name="ManagerHelp" Grid.Row="1" Grid.ColumnSpan="4" Margin="0,6,0,16" TextWrapping="Wrap" Foreground="#64748B" Text="这里的选择会保存为本机 App 设置；模板、XLSX、图片和输出位置可在以后启动时继续使用。"/>
+    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="当前模板"/>
+    <TextBox x:Name="TemplatePathBox" Grid.Row="2" Grid.Column="1" Height="30" Margin="0,0,10,10" IsReadOnly="True" Background="White" VerticalContentAlignment="Center"/>
+    <Button x:Name="ChooseTemplate" Grid.Row="2" Grid.Column="2" Padding="14,6" Margin="0,0,8,10" Content="选择模板"/>
+    <Button x:Name="OpenTemplate" Grid.Row="2" Grid.Column="3" Padding="14,6" Margin="0,0,0,10" Content="打开位置"/>
+    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="当前 XLSX 信息表"/>
+    <TextBox x:Name="WorkbookPathBox" Grid.Row="3" Grid.Column="1" Height="30" Margin="0,0,10,10" IsReadOnly="True" Background="White" VerticalContentAlignment="Center"/>
+    <Button x:Name="ChooseWorkbook" Grid.Row="3" Grid.Column="2" Padding="14,6" Margin="0,0,8,10" Content="选择 XLSX"/>
+    <Button x:Name="OpenWorkbook" Grid.Row="3" Grid.Column="3" Padding="14,6" Margin="0,0,0,10" Content="打开文件"/>
+    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="当前图片目录"/>
+    <TextBox x:Name="ImageFolderBox" Grid.Row="4" Grid.Column="1" Height="30" Margin="0,0,10,10" IsReadOnly="True" Background="White" VerticalContentAlignment="Center"/>
+    <Button x:Name="ChooseImageFolder" Grid.Row="4" Grid.Column="2" Padding="14,6" Margin="0,0,8,10" Content="选择目录"/>
+    <Button x:Name="OpenImageFolder" Grid.Row="4" Grid.Column="3" Padding="14,6" Margin="0,0,0,10" Content="打开目录"/>
+    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Top" Margin="0,8,0,0" FontWeight="SemiBold" Text="输出 / 外部包"/>
+    <StackPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3">
+      <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="OutputFolderBox" Grid.Column="0" Height="30" Margin="0,0,10,0" IsReadOnly="True" Background="White" VerticalContentAlignment="Center"/><Button x:Name="ChooseOutputFolder" Grid.Column="1" Padding="14,6" Margin="0,0,8,0" Content="更改输出位置"/><Button x:Name="OpenOutputFolder" Grid.Column="2" Padding="14,6" Content="打开"/></Grid>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="ExternalRootBox" Grid.Column="0" Height="30" Margin="0,0,10,0" IsReadOnly="True" Background="White" VerticalContentAlignment="Center"/><Button x:Name="ChooseExternalRoot" Grid.Column="1" Padding="14,6" Margin="0,0,8,0" Content="更改外部模板包目录"/><Button x:Name="OpenExternalRoot" Grid.Column="2" Padding="14,6" Content="打开"/></Grid>
+    </StackPanel>
+    <StackPanel Grid.Row="6" Grid.ColumnSpan="4" Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="CloseManager" Padding="22,7" Background="#17365D" Foreground="White" Content="完成"/></StackPanel>
+  </Grid>
+</Window>
+'@
+    $reader = New-Object System.Xml.XmlNodeReader $managerXaml
+    $dialogWindow = [Windows.Markup.XamlReader]::Load($reader)
+    $dialogWindow.Owner = $window
+    if (Test-Path -LiteralPath $appIconPath -PathType Leaf) { $dialogWindow.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri([System.IO.Path]::GetFullPath($appIconPath)))) }
+    foreach ($name in @('ManagerHelp','TemplatePathBox','WorkbookPathBox','ImageFolderBox','OutputFolderBox','ExternalRootBox','ChooseTemplate','OpenTemplate','ChooseWorkbook','OpenWorkbook','ChooseImageFolder','OpenImageFolder','ChooseOutputFolder','OpenOutputFolder','ChooseExternalRoot','OpenExternalRoot','CloseManager')) { Set-Variable -Name $name -Value $dialogWindow.FindName($name) }
+    $refresh = {
+        $TemplatePathBox.Text = Get-ActiveTemplatePath
+        $WorkbookPathBox.Text = Get-ActiveWorkbook
+        $ImageFolderBox.Text = Get-ActiveImageFolder
+        $OutputFolderBox.Text = $outputFolder
+        $ExternalRootBox.Text = $externalPackageRoot
+        $ManagerHelp.Text = if ($script:activeTemplateKey -eq 'external') { '外部模板包的 PSD/PSB、XLSX 和 PNG 均由 XLSX 内置配置与“外部模板包目录”共同决定。选择 XLSX 后会自动识别。' } else { '当前为“' + $TemplateSelector.SelectedItem.Content + '”。这里的选择会保存为本机 App 设置；下次启动将继续使用。' }
+    }
+    $ChooseTemplate.Add_Click({
+        try {
+            if ($script:activeTemplateKey -eq 'external') { [System.Windows.MessageBox]::Show('外部投放模板包的模板文件名来自 XLSX 内置配置。请使用下方“外部模板包目录”放置或更改整个模板包。','提示','OK','Information'); return }
+            $picker = New-Object Microsoft.Win32.OpenFileDialog
+            $current = Get-ActiveTemplatePath
+            $picker.InitialDirectory = if (Test-Path -LiteralPath (Split-Path -Parent $current) -PathType Container) { Split-Path -Parent $current } else { $templateFolder }
+            $picker.Filter = 'Photoshop 模板|*.psb;*.psd'
+            $picker.Title = '选择当前模板 PSD 或 PSB'
+            if ($picker.ShowDialog() -eq $true) { Set-ActiveTemplatePath -Path $picker.FileName; & $refresh }
+        }
+        catch { [System.Windows.MessageBox]::Show("无法更改模板：$($_.Exception.Message)",'更改失败','OK','Warning') }
+    })
+    $OpenTemplate.Add_Click({ $path = Get-ActiveTemplatePath; $target = if (Test-Path -LiteralPath $path -PathType Leaf) { Split-Path -Parent $path } else { $path }; if (Test-Path -LiteralPath $target) { Start-Process -FilePath explorer.exe -ArgumentList $target } })
+    $ChooseWorkbook.Add_Click({
+        try {
+            $picker = New-Object Microsoft.Win32.OpenFileDialog
+            $current = Get-ActiveWorkbook
+            $picker.InitialDirectory = if (-not [string]::IsNullOrWhiteSpace($current) -and (Test-Path -LiteralPath (Split-Path -Parent $current) -PathType Container)) { Split-Path -Parent $current } elseif ($script:activeTemplateKey -eq 'external') { $externalInfoFolder } else { $infoFolder }
+            $picker.Filter = 'Excel 信息表|*.xlsx'
+            $picker.Title = '选择 XLSX 信息表（会自动识别模板类型）'
+            if ($picker.ShowDialog() -eq $true) { Apply-WorkbookSelection -WorkbookPath $picker.FileName; & $refresh }
+        }
+        catch { [System.Windows.MessageBox]::Show("无法更改 XLSX 信息表：$($_.Exception.Message)",'更改失败','OK','Warning') }
+    })
+    $OpenWorkbook.Add_Click({ $book = Get-ActiveWorkbook; if (Test-Path -LiteralPath $book -PathType Leaf) { Start-Process -FilePath $book } else { [System.Windows.MessageBox]::Show('当前没有可打开的 XLSX 信息表。','提示','OK','Information') } })
+    $ChooseImageFolder.Add_Click({
+        try {
+            if ($script:activeTemplateKey -eq 'external') { [System.Windows.MessageBox]::Show('外部模板包的图片目录由 XLSX 指定的图片文件夹名称决定。请使用下方“外部模板包目录”进行更改。','提示','OK','Information'); return }
+            $selected = Select-AppFolder -Title '选择 PNG 图片文件夹' -InitialPath (Get-ActiveImageFolder)
+            if (-not [string]::IsNullOrWhiteSpace($selected)) { Set-ActiveImageFolder -Path $selected; & $refresh }
+        }
+        catch { [System.Windows.MessageBox]::Show("无法更改图片目录：$($_.Exception.Message)",'更改失败','OK','Warning') }
+    })
+    $OpenImageFolder.Add_Click({ $folder = Get-ActiveImageFolder; New-Item -ItemType Directory -Path $folder -Force | Out-Null; Start-Process -FilePath explorer.exe -ArgumentList $folder })
     $ChooseOutputFolder.Add_Click({ try { $selected = Select-AppFolder -Title '选择 PSB 源文件输出目录' -InitialPath $outputFolder; if (-not [string]::IsNullOrWhiteSpace($selected)) { Set-OutputFolder -Path $selected; & $refresh } } catch { [System.Windows.MessageBox]::Show("无法更改输出位置：$($_.Exception.Message)",'更改失败','OK','Warning') } })
     $OpenOutputFolder.Add_Click({ New-Item -ItemType Directory -Path $outputFolder -Force | Out-Null; Start-Process -FilePath explorer.exe -ArgumentList $outputFolder })
     $ChooseExternalRoot.Add_Click({ try { $selected = Select-AppFolder -Title '选择外部投放模板包总目录' -InitialPath $externalPackageRoot; if (-not [string]::IsNullOrWhiteSpace($selected)) { Set-ExternalPackageRoot -Path $selected; $script:externalPackage = $null; $script:selectedInfoWorkbook = ''; Save-AppPathSettings; [void](Set-ActiveTemplateMode); & $refresh } } catch { [System.Windows.MessageBox]::Show("无法更改外部模板包目录：$($_.Exception.Message)",'更改失败','OK','Warning') } })
@@ -1149,10 +1338,10 @@ function Read-ExternalTemplatePackageManifest {
         $hideWhenEmpty = $hideWhenEmptyText -in @('true','1','yes')
         if ($key -notmatch '^[A-Za-z][A-Za-z0-9_]{0,31}$' -or -not $seenKeys.Add($key)) { throw "外部模板包字段 key 无效或重复：$key" }
         if ([string]::IsNullOrWhiteSpace($column) -or -not $seenColumns.Add($column) -or $column -eq $artboardNameColumn) { throw "外部模板包字段 column 无效或重复：$column" }
-        if ([string]::IsNullOrWhiteSpace($layer) -or $type -notin @('image','text','smartobjecttext','smartobjectchoice','groupchoice','childgroupchoice')) { throw "外部模板包字段 $key 的 layer 或 type 无效。" }
+        if ([string]::IsNullOrWhiteSpace($layer) -or $type -notin @('image','text','smartobjecttext','smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice')) { throw "外部模板包字段 $key 的 layer 或 type 无效。" }
         if ($hideWhenEmpty -and $type -ne 'text') { throw "外部模板包字段 $key 的 hideWhenEmpty 只能用于 text。" }
         $optionValues = @()
-        if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice')) {
+        if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice')) {
             $optionsProperty = $field.PSObject.Properties['options']
             if ($null -eq $optionsProperty -or $null -eq $optionsProperty.Value) { throw "外部模板包字段 $key 缺少 options。" }
             $seenOptions = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -1206,9 +1395,20 @@ function Read-ExternalTemplatePackageManifest {
             foreach ($rawChild in @($childOrderProperty.Value)) { $childOrder += ([string]$rawChild).Trim() }
             if ($childOrder.Count -ne $optionValues.Count -or (@($childOrder | Sort-Object -Unique).Count -ne $optionValues.Count) -or @($childOrder | Where-Object { $optionValues -notcontains $_ }).Count -gt 0) { throw "外部模板包字段 $key 的 childOrder 必须与 options 一一对应。" }
         }
-        $normalizedFields += [pscustomobject]@{ Key=$key; Column=$column; Layer=$layer; Type=$type; Required=$required; HideWhenEmpty=$hideWhenEmpty; Options=@($optionValues); InnerTextLayer=$innerTextLayer; LinkedLayers=@($linkedLayers); LinkedDeleteLayers=@($linkedDeleteLayers); LayerPath=@($layerPath); ParentField=$parentField; ChildOrder=@($childOrder) }
+        $childGroupSuffix = ''
+        if ($type -eq 'dependentgroupchoice') {
+            $parentField = Get-PackagePropertyText $field 'parentField'
+            if ($parentField -notmatch '^[A-Za-z][A-Za-z0-9_]{0,31}$') { throw "外部模板包字段 $key 的 parentField 无效。" }
+            $childGroupSuffix = Get-PackagePropertyText $field 'childGroupSuffix'
+            if ($childGroupSuffix -notmatch '^[1-9][0-9]*$') { throw "外部模板包字段 $key 的 childGroupSuffix 必须为正整数。" }
+        }
+        $normalizedFields += [pscustomobject]@{ Key=$key; Column=$column; Layer=$layer; Type=$type; Required=$required; HideWhenEmpty=$hideWhenEmpty; Options=@($optionValues); InnerTextLayer=$innerTextLayer; LinkedLayers=@($linkedLayers); LinkedDeleteLayers=@($linkedDeleteLayers); LayerPath=@($layerPath); ParentField=$parentField; ChildOrder=@($childOrder); ChildGroupSuffix=$childGroupSuffix }
     }
     foreach ($field in @($normalizedFields | Where-Object { $_.Type -eq 'childgroupchoice' })) {
+        $parents = @($normalizedFields | Where-Object { $_.Key -eq $field.ParentField -and $_.Type -eq 'groupchoice' })
+        if ($parents.Count -ne 1) { throw "外部模板包字段 $($field.Key) 的 parentField 必须引用同一模板中的 groupchoice 字段。" }
+    }
+    foreach ($field in @($normalizedFields | Where-Object { $_.Type -eq 'dependentgroupchoice' })) {
         $parents = @($normalizedFields | Where-Object { $_.Key -eq $field.ParentField -and $_.Type -eq 'groupchoice' })
         if ($parents.Count -ne 1) { throw "外部模板包字段 $($field.Key) 的 parentField 必须引用同一模板中的 groupchoice 字段。" }
     }
@@ -1263,8 +1463,8 @@ function Test-ExternalQueueRow {
         $field = $fields[$fieldIndex]; $value = Get-ExternalQueueValue -Row $Row -FieldIndex $fieldIndex
         if ($field.Required -and [string]::IsNullOrWhiteSpace($value)) { throw "第 $($Row.Sequence) 条记录不完整：[$($field.Column)] 为必填。" }
         if ($field.Type -eq 'image' -and -not [string]::IsNullOrWhiteSpace($value)) { if (-not (Test-Path -LiteralPath $value -PathType Leaf) -or [System.IO.Path]::GetExtension($value).ToLowerInvariant() -ne '.png') { throw "第 $($Row.Sequence) 条的 [$($field.Column)] 必须是存在的 PNG 图片。" } }
-        if ($field.Type -in @('smartobjectchoice','groupchoice','childgroupchoice') -and -not [string]::IsNullOrWhiteSpace($value) -and @($field.Options) -notcontains $value) { throw "第 $($Row.Sequence) 条的 [$($field.Column)] 必须选择：$(@($field.Options) -join '、')。" }
-        if ($field.Type -eq 'childgroupchoice') {
+        if ($field.Type -in @('smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice') -and -not [string]::IsNullOrWhiteSpace($value) -and @($field.Options) -notcontains $value) { throw "第 $($Row.Sequence) 条的 [$($field.Column)] 必须选择：$(@($field.Options) -join '、')。" }
+        if ($field.Type -in @('childgroupchoice','dependentgroupchoice')) {
             $parentIndex = -1; for ($p = 0; $p -lt $fields.Count; $p++) { if ($fields[$p].Key -eq $field.ParentField) { $parentIndex = $p; break } }
             if ($parentIndex -lt 0 -or [string]::IsNullOrWhiteSpace((Get-ExternalQueueValue -Row $Row -FieldIndex $parentIndex))) { throw "第 $($Row.Sequence) 条的 [$($field.Column)] 需要先选择其对应型号组。" }
         }
@@ -1319,7 +1519,7 @@ function New-ExternalTemplateTaskConfig {
         $fieldType = ([string]$_.Type).ToLowerInvariant()
         $linkedLayers = @($_.LinkedLayers | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
         $linkedDeleteLayers = @($_.LinkedDeleteLayers | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-        $fieldConfig = [ordered]@{ key=$_.Key; layer=$_.Layer; type=$_.Type; required=[bool]$_.Required; hideWhenEmpty=[bool]$_.HideWhenEmpty; options=@($_.Options); innerTextLayer=$_.InnerTextLayer; parentField=$_.ParentField; childOrder=@($_.ChildOrder) }
+        $fieldConfig = [ordered]@{ key=$_.Key; layer=$_.Layer; type=$_.Type; required=[bool]$_.Required; hideWhenEmpty=[bool]$_.HideWhenEmpty; options=@($_.Options); innerTextLayer=$_.InnerTextLayer; parentField=$_.ParentField; childOrder=@($_.ChildOrder); childGroupSuffix=$_.ChildGroupSuffix }
         if ($fieldType -eq 'groupchoice' -and $linkedLayers.Count -gt 0) { $fieldConfig.linkedLayers = $linkedLayers }
         if ($fieldType -eq 'groupchoice' -and $linkedDeleteLayers.Count -gt 0) { $fieldConfig.linkedDeleteLayers = $linkedDeleteLayers }
         $layerPath = @($_.LayerPath | Where-Object { $null -ne $_ })
@@ -1501,4 +1701,3 @@ $Generate.Add_Click({
 })
 [void](Set-ActiveTemplateMode)
 [void]$window.ShowDialog()
-

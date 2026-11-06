@@ -1,0 +1,21 @@
+{
+  "schema": "OfflinePsTemplatePackageV1",
+  "packageName": "wow-am尺寸信息模板",
+  "templateFile": "wow-am尺寸信息模板.psb",
+  "rootGroup": "主图 8",
+  "artboardNameColumn": "画板命名",
+  "artboardWidthPx": 2000,
+  "artboardHeightPx": 2000,
+  "artboardGapPx": 100,
+  "artboardColumns": 5,
+  "artboardsPerFile": 20,
+  "imageFolderName": "wow-am尺寸信息模板",
+  "outputPrefix": "WOW-AM尺寸信息",
+  "fields": [
+    { "key": "sizeText", "column": "尺寸", "layer": "尺寸", "layerPath": ["主图 8", "尺寸"], "type": "text", "required": true },
+    { "key": "packageSize", "column": "包装尺寸", "layer": "22/21/11", "layerPath": ["主图 8", "包装", "22/21/11"], "type": "text", "required": true },
+    { "key": "wiperModel", "column": "雨刷型号", "layer": "雨刮", "layerPath": ["主图 8", "包装", "雨刮"], "type": "groupchoice", "required": true, "options": ["0043", "0036", "0011"] },
+    { "key": "wiperSize1", "column": "雨刷-1 尺寸", "layer": "雨刮", "layerPath": ["主图 8", "包装", "雨刮"], "type": "dependentgroupchoice", "required": true, "options": ["大", "中", "小"], "parentField": "wiperModel", "childGroupSuffix": "1" },
+    { "key": "wiperSize2", "column": "雨刷-2 尺寸", "layer": "雨刮", "layerPath": ["主图 8", "包装", "雨刮"], "type": "dependentgroupchoice", "required": true, "options": ["大", "中", "小"], "parentField": "wiperModel", "childGroupSuffix": "2" }
+  ]
+}

@@ -14,3 +14,9 @@ Excluded:
 - large PSD/PSB templates and PNG material pools
 
 The local portable project remains the source of truth for large assets.
+# WOW-AM templates added 2026-11-06
+
+- `template_manifests/wow-am尺寸信息模板.json`: two text variables (`尺寸`, `包装尺寸`) and independent `-1` / `-2` size selections after selecting 0043, 0036, or 0011.
+- `template_manifests/wow-am白底模板.json`: text variable `尺寸` and the same independent wiper selection model.
+- Source PSB/PSD files, generated XLSX files, generated PSB files, logs, and replacement assets are intentionally excluded from this repository.
+

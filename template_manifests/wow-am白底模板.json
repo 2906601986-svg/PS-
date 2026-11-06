@@ -1,0 +1,20 @@
+{
+  "schema": "OfflinePsTemplatePackageV1",
+  "packageName": "wow-am白底模板",
+  "templateFile": "wow-am白底模板.psb",
+  "rootGroup": "主图 1",
+  "artboardNameColumn": "画板命名",
+  "artboardWidthPx": 2000,
+  "artboardHeightPx": 2000,
+  "artboardGapPx": 100,
+  "artboardColumns": 5,
+  "artboardsPerFile": 20,
+  "imageFolderName": "wow-am白底模板",
+  "outputPrefix": "WOW-AM白底",
+  "fields": [
+    { "key": "sizeText", "column": "尺寸", "layer": "尺寸", "layerPath": ["主图 1", "尺寸"], "type": "text", "required": true },
+    { "key": "wiperModel", "column": "雨刷型号", "layer": "雨刮", "layerPath": ["主图 1", "雨刮"], "type": "groupchoice", "required": true, "options": ["0043", "0036", "0011"] },
+    { "key": "wiperSize1", "column": "雨刷-1 尺寸", "layer": "雨刮", "layerPath": ["主图 1", "雨刮"], "type": "dependentgroupchoice", "required": true, "options": ["大", "中", "小"], "parentField": "wiperModel", "childGroupSuffix": "1" },
+    { "key": "wiperSize2", "column": "雨刷-2 尺寸", "layer": "雨刮", "layerPath": ["主图 1", "雨刮"], "type": "dependentgroupchoice", "required": true, "options": ["大", "中", "小"], "parentField": "wiperModel", "childGroupSuffix": "2" }
+  ]
+}

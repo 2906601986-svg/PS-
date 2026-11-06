@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$ConfigPath = (Join-Path $PSScriptRoot '工具配置\画板任务_测试.json'),
     [switch]$PlanOnly
@@ -156,7 +156,7 @@ if ($isExternalTemplate) {
         $layer = Require-Text $field 'layer' '外部模板字段'
         $type = (Require-Text $field 'type' '外部模板字段').ToLowerInvariant()
         if ($key -notmatch '^[A-Za-z][A-Za-z0-9_]{0,31}$' -or -not $knownKeys.Add($key)) { throw "外部模板字段 key 无效或重复：$key" }
-        if ($type -notin @('image','text','smartobjecttext','smartobjectchoice','groupchoice','childgroupchoice')) { throw "外部模板字段 $key 的 type 必须是 image、text、smartobjecttext、smartobjectchoice、groupchoice 或 childgroupchoice。" }
+        if ($type -notin @('image','text','smartobjecttext','smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice')) { throw "外部模板字段 $key 的 type 必须是 image、text、smartobjecttext、smartobjectchoice、groupchoice、childgroupchoice 或 dependentgroupchoice。" }
         if ([string]::IsNullOrWhiteSpace($layer)) { throw "外部模板字段 $key 缺少 layer。" }
         if ($type -eq 'smartobjecttext' -and [string]::IsNullOrWhiteSpace((Optional-Text $field 'innerTextLayer'))) { throw "外部模板字段 $key 缺少 innerTextLayer。" }
         $hideWhenEmptyText = (Optional-Text $field 'hideWhenEmpty').ToLowerInvariant()
@@ -175,7 +175,7 @@ if ($isExternalTemplate) {
                 }
             }
         }
-        if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice')) {
+        if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice')) {
             $optionsProperty = $field.PSObject.Properties['options']
             if ($null -eq $optionsProperty -or $null -eq $optionsProperty.Value) { throw "外部模板字段 $key 缺少 options。" }
             $seenOptions = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -219,6 +219,19 @@ if ($isExternalTemplate) {
         if ($childOrder.Count -ne 3 -or @($childOrder | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -gt 0 -or @($childOrder | Select-Object -Unique).Count -ne 3) { throw "外部模板字段 $childKey 的 childOrder 必须包含三个不重复的层级名称。" }
         $choiceOptions = @($childField.PSObject.Properties['options'].Value | ForEach-Object { ([string]$_).Trim() })
         foreach ($choiceOption in $choiceOptions) { if ($childOrder -notcontains $choiceOption) { throw "外部模板字段 $childKey 的 childOrder 缺少选项：$choiceOption" } }
+    }
+    foreach ($dependentField in $externalFields) {
+        $dependentType = (Require-Text $dependentField 'type' '外部模板字段').ToLowerInvariant()
+        if ($dependentType -ne 'dependentgroupchoice') { continue }
+        $dependentKey = Require-Text $dependentField 'key' '外部模板字段'
+        $parentKey = Require-Text $dependentField 'parentField' '外部模板字段'
+        $parentMatches = @($externalFields | Where-Object {
+            (Require-Text $_ 'key' '外部模板字段') -eq $parentKey -and
+            (Require-Text $_ 'type' '外部模板字段').ToLowerInvariant() -eq 'groupchoice'
+        })
+        if ($parentMatches.Count -ne 1) { throw "外部模板字段 $dependentKey 的 parentField 必须引用同一模板中的 groupchoice 字段。" }
+        $suffix = Require-Text $dependentField 'childGroupSuffix' '外部模板字段'
+        if ($suffix -notmatch '^[1-9][0-9]*$') { throw "外部模板字段 $dependentKey 的 childGroupSuffix 必须为正整数。" }
     }
 }$requiredLayerNames = if ($isVehicleTemplate) { @('rootGroup','car1Layer','car2Layer','modelLayer','yearLayer') } elseif ($isSizeTemplate) { @('rootGroup','titleLayer','rearWiperLayer','frontWiper1Layer','frontWiper2Layer') } elseif ($isExternalTemplate) { @() } else { @('rootGroup', 'infoGroup', 'vehicleGroup', 'vehicleLayer', 'brandLayer', 'modelLayer', 'yearLayer', 'additionalInfoLayer') }
 foreach ($name in $requiredLayerNames) {
@@ -267,9 +280,14 @@ for ($index = 0; $index -lt $jobs.Count; $index++) {
                 if ([System.IO.Path]::GetExtension($imagePath) -ine '.png') { throw "$context 的外部图片字段 [$key] 必须是 PNG 文件。" }
                 $value = $imagePath.Replace('\','/')
             }
-            if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice') -and ($isRequired -or -not [string]::IsNullOrWhiteSpace($value))) {
+            if ($type -in @('smartobjectchoice','groupchoice','childgroupchoice','dependentgroupchoice') -and ($isRequired -or -not [string]::IsNullOrWhiteSpace($value))) {
                 $choiceOptions = @($field.PSObject.Properties['options'].Value | ForEach-Object { ([string]$_).Trim() })
                 if ($choiceOptions -notcontains $value) { throw "$context 的外部选项字段 [$key] 必须为：$($choiceOptions -join '、')。" }
+            }
+            if ($type -eq 'dependentgroupchoice' -and -not [string]::IsNullOrWhiteSpace($value)) {
+                $parentKey = Require-Text $field 'parentField' '外部模板字段'
+                $parentValue = Optional-Text $valuesProperty.Value $parentKey
+                if ([string]::IsNullOrWhiteSpace($parentValue)) { throw "$context 的外部字段 [$key] 需要先选择对应型号组。" }
             }
             $preparedValues[$key] = $value
         }
@@ -869,6 +887,14 @@ $javaScript = @"
         }
         if (!found) throw new Error('外部模板字段 [' + key + '] 找不到大中小选择：' + selectedChild);
     }
+    function applyDependentGroupChoice(group, selectedParent, selectedChild, parentOptions, childGroupSuffix, childOptions, key) {
+        var selectedModelGroup = applyGroupChoice(group, selectedParent, parentOptions, key, false);
+        if (selectedModelGroup === null) throw new Error('外部模板字段 [' + key + '] 缺少型号组选择。');
+        var childGroupName = String(selectedParent) + '-' + String(childGroupSuffix);
+        var childGroup = findDirectLayerByName(selectedModelGroup, childGroupName);
+        if (childGroup === null || childGroup.typename !== 'LayerSet') throw new Error('外部模板字段 [' + key + '] 找不到子组：' + childGroupName);
+        applyGroupChoice(childGroup, selectedChild, childOptions, key + ' / ' + childGroupName, false);
+    }
     function isArtboardLayerSet(layer) {
         if (layer === null || layer.typename !== 'LayerSet') return false;
         try {
@@ -1007,6 +1033,16 @@ $javaScript = @"
                     if (parentField === null || parentField.type !== 'groupchoice' || !parentField.options) throw new Error('外部模板字段 [' + externalField.key + '] 找不到对应的型号组定义。');
                     setStage('设置大中小 ' + externalField.layer + ' / ' + job.sequence);
                     applyChildGroupChoice(targetLayer, selectedParent, externalValue, parentField.options, externalField.childOrder, externalField.key);
+                } else if (externalField.type === 'dependentgroupchoice') {
+                    if (!externalField.parentField || !externalField.childGroupSuffix) throw new Error('外部模板字段 [' + externalField.key + '] 缺少 parentField 或 childGroupSuffix。');
+                    var dependentParentValue = job.values[externalField.parentField];
+                    var dependentParentField = null;
+                    for (var dependentParentIndex = 0; dependentParentIndex < externalFields.length; dependentParentIndex++) {
+                        if (externalFields[dependentParentIndex].key === externalField.parentField) { dependentParentField = externalFields[dependentParentIndex]; break; }
+                    }
+                    if (dependentParentField === null || dependentParentField.type !== 'groupchoice' || !dependentParentField.options) throw new Error('外部模板字段 [' + externalField.key + '] 找不到对应的型号组定义。');
+                    setStage('设置雨刮大中小 ' + externalField.layer + ' / ' + job.sequence);
+                    applyDependentGroupChoice(targetLayer, dependentParentValue, externalValue, dependentParentField.options, externalField.childGroupSuffix, externalField.options, externalField.key);
                 } else {
                     throw new Error('外部模板字段 [' + externalField.key + '] 的类型无效。');
                 }
@@ -1255,4 +1291,3 @@ $logPath = Join-Path $logDirectory ('artboards-' + $startedAt.ToString('yyyyMMdd
 
 Write-Host "已保存总画板 PSB：$outputPath" -ForegroundColor Green
 Write-Host "运行日志：$logPath" -ForegroundColor Cyan
-
